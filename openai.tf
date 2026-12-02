@@ -106,36 +106,98 @@ module "openai_services_eu" {
       model_version   = var.openai_eu_model_version
       sku_name        = var.openai_eu_sku_name
       sku_capacity    = var.openai_eu_tpm_capacity
-      rai_policy_name = azapi_resource.openai_eu_rai_policy[0].name
+      rai_policy_name = azurerm_cognitive_account_rai_policy.openai_eu_rai_policy[0].name
     }
   }
 }
 
 # Relaxed RAI content filter for ET1 vetting: annotates rather than blocks prompt allegations
 # (e.g. harassment, discrimination, violence, or self-harm) in tribunal claims.
-resource "azapi_resource" "openai_eu_rai_policy" {
-  count     = var.enable_openai_eu ? 1 : 0
-  type      = "Microsoft.CognitiveServices/accounts/raiPolicies@2024-10-01"
-  name      = "et-rai-et1-vetting-${var.env}"
-  parent_id = "${azurerm_resource_group.rg.id}/providers/Microsoft.CognitiveServices/accounts/${var.product}-openai-eu-${var.env}"
+resource "azurerm_cognitive_account_rai_policy" "openai_eu_rai_policy" {
+  count                = var.enable_openai_eu ? 1 : 0
+  name                 = "et-rai-et1-vetting-${var.env}"
+  cognitive_account_id = "${azurerm_resource_group.rg.id}/providers/Microsoft.CognitiveServices/accounts/${var.product}-openai-eu-${var.env}"
+  base_policy_name     = "Microsoft.DefaultV2"
+  mode                 = "Asynchronous_filter"
 
-  body = {
-    properties = {
-      basePolicyName = "Microsoft.DefaultV2"
-      mode           = "Asynchronous_filter"
-      contentFilters = [
-        { name = "Hate", source = "Prompt", enabled = false, blocking = false },
-        { name = "Sexual", source = "Prompt", enabled = false, blocking = false },
-        { name = "Violence", source = "Prompt", enabled = false, blocking = false },
-        { name = "Selfharm", source = "Prompt", enabled = false, blocking = false },
-        { name = "Hate", source = "Completion", enabled = false, blocking = false },
-        { name = "Sexual", source = "Completion", enabled = false, blocking = false },
-        { name = "Violence", source = "Completion", enabled = false, blocking = false },
-        { name = "Selfharm", source = "Completion", enabled = false, blocking = false },
-        { name = "Jailbreak", source = "Prompt", enabled = true, blocking = true },
-        { name = "Protected Material Text", source = "Completion", enabled = true, blocking = true },
-      ]
-    }
+  content_filter {
+    name               = "Hate"
+    filter_enabled     = false
+    block_enabled      = false
+    severity_threshold = "High"
+    source             = "Prompt"
+  }
+
+  content_filter {
+    name               = "Sexual"
+    filter_enabled     = false
+    block_enabled      = false
+    severity_threshold = "High"
+    source             = "Prompt"
+  }
+
+  content_filter {
+    name               = "Violence"
+    filter_enabled     = false
+    block_enabled      = false
+    severity_threshold = "High"
+    source             = "Prompt"
+  }
+
+  content_filter {
+    name               = "Selfharm"
+    filter_enabled     = false
+    block_enabled      = false
+    severity_threshold = "High"
+    source             = "Prompt"
+  }
+
+  content_filter {
+    name               = "Hate"
+    filter_enabled     = false
+    block_enabled      = false
+    severity_threshold = "High"
+    source             = "Completion"
+  }
+
+  content_filter {
+    name               = "Sexual"
+    filter_enabled     = false
+    block_enabled      = false
+    severity_threshold = "High"
+    source             = "Completion"
+  }
+
+  content_filter {
+    name               = "Violence"
+    filter_enabled     = false
+    block_enabled      = false
+    severity_threshold = "High"
+    source             = "Completion"
+  }
+
+  content_filter {
+    name               = "Selfharm"
+    filter_enabled     = false
+    block_enabled      = false
+    severity_threshold = "High"
+    source             = "Completion"
+  }
+
+  content_filter {
+    name               = "Jailbreak"
+    filter_enabled     = true
+    block_enabled      = true
+    severity_threshold = "Low"
+    source             = "Prompt"
+  }
+
+  content_filter {
+    name               = "Protected Material Text"
+    filter_enabled     = true
+    block_enabled      = true
+    severity_threshold = "Low"
+    source             = "Completion"
   }
 }
 
