@@ -41,10 +41,48 @@ module "openai_services" {
 
   cognitive_deployments = {
     (var.openai_deployment_name) = {
-      model_name    = var.openai_model_name
-      model_version = var.openai_model_version
-      sku_name      = var.openai_sku_name
-      sku_capacity  = var.openai_tpm_capacity
+      model_name      = var.openai_model_name
+      model_version   = var.openai_model_version
+      sku_name        = var.openai_sku_name
+      sku_capacity    = var.openai_tpm_capacity
+      rai_policy_name = azurerm_cognitive_account_rai_policy.openai_rai_policy[0].name
+    }
+  }
+}
+
+locals {
+  # Relaxed RAI content filter rules for ET1 vetting: disables blocking/filtering of sensitive
+  # tribunal claim allegations (harassment, discrimination, violence, self-harm) while keeping
+  # jailbreak and protected-material protections active.
+  et1_vetting_rai_content_filters = [
+    { name = "Hate", filter_enabled = false, block_enabled = false, severity_threshold = "High", source = "Prompt" },
+    { name = "Sexual", filter_enabled = false, block_enabled = false, severity_threshold = "High", source = "Prompt" },
+    { name = "Violence", filter_enabled = false, block_enabled = false, severity_threshold = "High", source = "Prompt" },
+    { name = "Selfharm", filter_enabled = false, block_enabled = false, severity_threshold = "High", source = "Prompt" },
+    { name = "Hate", filter_enabled = false, block_enabled = false, severity_threshold = "High", source = "Completion" },
+    { name = "Sexual", filter_enabled = false, block_enabled = false, severity_threshold = "High", source = "Completion" },
+    { name = "Violence", filter_enabled = false, block_enabled = false, severity_threshold = "High", source = "Completion" },
+    { name = "Selfharm", filter_enabled = false, block_enabled = false, severity_threshold = "High", source = "Completion" },
+    { name = "Jailbreak", filter_enabled = true, block_enabled = true, severity_threshold = "Low", source = "Prompt" },
+    { name = "Protected Material Text", filter_enabled = true, block_enabled = true, severity_threshold = "Low", source = "Completion" },
+  ]
+}
+
+resource "azurerm_cognitive_account_rai_policy" "openai_rai_policy" {
+  count                = var.enable_openai ? 1 : 0
+  name                 = "et-rai-et1-vetting-${var.env}"
+  cognitive_account_id = "${azurerm_resource_group.rg.id}/providers/Microsoft.CognitiveServices/accounts/${var.product}-openai-${var.env}"
+  base_policy_name     = "Microsoft.DefaultV2"
+  mode                 = "Asynchronous_filter"
+
+  dynamic "content_filter" {
+    for_each = local.et1_vetting_rai_content_filters
+    content {
+      name               = content_filter.value.name
+      filter_enabled     = content_filter.value.filter_enabled
+      block_enabled      = content_filter.value.block_enabled
+      severity_threshold = content_filter.value.severity_threshold
+      source             = content_filter.value.source
     }
   }
 }
@@ -102,10 +140,30 @@ module "openai_services_eu" {
 
   cognitive_deployments = {
     (var.openai_eu_deployment_name) = {
-      model_name    = var.openai_eu_model_name
-      model_version = var.openai_eu_model_version
-      sku_name      = var.openai_eu_sku_name
-      sku_capacity  = var.openai_eu_tpm_capacity
+      model_name      = var.openai_eu_model_name
+      model_version   = var.openai_eu_model_version
+      sku_name        = var.openai_eu_sku_name
+      sku_capacity    = var.openai_eu_tpm_capacity
+      rai_policy_name = azurerm_cognitive_account_rai_policy.openai_eu_rai_policy[0].name
+    }
+  }
+}
+
+resource "azurerm_cognitive_account_rai_policy" "openai_eu_rai_policy" {
+  count                = var.enable_openai_eu ? 1 : 0
+  name                 = "et-rai-et1-vetting-${var.env}"
+  cognitive_account_id = "${azurerm_resource_group.rg.id}/providers/Microsoft.CognitiveServices/accounts/${var.product}-openai-eu-${var.env}"
+  base_policy_name     = "Microsoft.DefaultV2"
+  mode                 = "Asynchronous_filter"
+
+  dynamic "content_filter" {
+    for_each = local.et1_vetting_rai_content_filters
+    content {
+      name               = content_filter.value.name
+      filter_enabled     = content_filter.value.filter_enabled
+      block_enabled      = content_filter.value.block_enabled
+      severity_threshold = content_filter.value.severity_threshold
+      source             = content_filter.value.source
     }
   }
 }
