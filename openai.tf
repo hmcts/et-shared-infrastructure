@@ -51,18 +51,19 @@ module "openai_services" {
 }
 
 locals {
-  # Relaxed RAI content filter rules for ET1 vetting: disables blocking/filtering of sensitive
-  # tribunal claim allegations (harassment, discrimination, violence, self-harm) while keeping
-  # jailbreak and protected-material protections active.
+  # Relaxed RAI content filter rules for ET1 vetting: raises blocking threshold from the default
+  # Medium to High (most permissive allowed without Microsoft Modified Content Filtering approval)
+  # so Low/Medium tribunal claim allegations are not blocked, while keeping jailbreak and
+  # protected-material protections active.
   et1_vetting_rai_content_filters = [
-    { name = "Hate", filter_enabled = false, block_enabled = false, severity_threshold = "High", source = "Prompt" },
-    { name = "Sexual", filter_enabled = false, block_enabled = false, severity_threshold = "High", source = "Prompt" },
-    { name = "Violence", filter_enabled = false, block_enabled = false, severity_threshold = "High", source = "Prompt" },
-    { name = "Selfharm", filter_enabled = false, block_enabled = false, severity_threshold = "High", source = "Prompt" },
-    { name = "Hate", filter_enabled = false, block_enabled = false, severity_threshold = "High", source = "Completion" },
-    { name = "Sexual", filter_enabled = false, block_enabled = false, severity_threshold = "High", source = "Completion" },
-    { name = "Violence", filter_enabled = false, block_enabled = false, severity_threshold = "High", source = "Completion" },
-    { name = "Selfharm", filter_enabled = false, block_enabled = false, severity_threshold = "High", source = "Completion" },
+    { name = "Hate", filter_enabled = true, block_enabled = true, severity_threshold = "High", source = "Prompt" },
+    { name = "Sexual", filter_enabled = true, block_enabled = true, severity_threshold = "High", source = "Prompt" },
+    { name = "Violence", filter_enabled = true, block_enabled = true, severity_threshold = "High", source = "Prompt" },
+    { name = "Selfharm", filter_enabled = true, block_enabled = true, severity_threshold = "High", source = "Prompt" },
+    { name = "Hate", filter_enabled = true, block_enabled = true, severity_threshold = "High", source = "Completion" },
+    { name = "Sexual", filter_enabled = true, block_enabled = true, severity_threshold = "High", source = "Completion" },
+    { name = "Violence", filter_enabled = true, block_enabled = true, severity_threshold = "High", source = "Completion" },
+    { name = "Selfharm", filter_enabled = true, block_enabled = true, severity_threshold = "High", source = "Completion" },
     { name = "Jailbreak", filter_enabled = true, block_enabled = true, severity_threshold = "Low", source = "Prompt" },
     { name = "Protected Material Text", filter_enabled = true, block_enabled = true, severity_threshold = "Low", source = "Completion" },
   ]
